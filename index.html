@@ -193,8 +193,11 @@ function team(ms){const S=k=>ms.reduce((s,m)=>s+m[k],0);
   const mz=D.dur.filter(y=>y.m===m.id),az=D.az.filter(y=>y.m===m.id),sn=D.san.filter(y=>y.m===m.id);
   return`<tr><td>${fmtD(m.datum)} ${m.heim?'🏠':'✈️'} ${m.gegner}</td><td>${pc(m.bp,m.bpn)}</td><td><b style="color:${HC[Math.min(ox,6)]}">${ox}</b></td><td><b style="color:${HC[Math.min(x,6)]}">${x}</b></td><td>${hm_(mz.reduce((s,y)=>s+y.min,0))}</td><td>${az.filter(y=>y.we).length}:${az.filter(y=>!y.we).length}</td><td>${sn.length?sn.map(y=>(y.we?"wir":"Gegner")+" "+y.name.split(",")[0]).join(", "):"–"}</td></tr>`}).join("");
  timeouts(AZ,ms)}
+let timeoutFilter="all";
 function timeouts(AZ,ms){const el=document.getElementById("az");
  const W=AZ.filter(x=>x.we),G=AZ.filter(x=>!x.we),avg=(a,f)=>a.length?a.reduce((s,x)=>s+f(x),0)/a.length:0;
+ const visibleTimeouts=AZ.filter(x=>timeoutFilter==="ours"?x.we:timeoutFilter==="opponents"?!x.we:true)
+  .sort((a,b)=>dm[a.m].datum.localeCompare(dm[b.m].datum)||a.s-b.s);
  const nxt=a=>a.filter(x=>x.after.length).map(x=>x.after[0]),p5=a=>{const v=a.flatMap(x=>x.after);return v.length?100*v.reduce((s,x)=>s+x,0)/v.length:0};
  const stopped=a=>a.length?Math.round(100*a.filter(x=>x.after[0]===1).length/a.length)+" %":"–";
  const sets=ms.reduce((s,m)=>s+D.dur.filter(y=>y.m===m.id).length,0);
@@ -213,9 +216,15 @@ function timeouts(AZ,ms){const el=document.getElementById("az");
  <tr><td>Ø Länge der Serie davor</td><td>${W.length?f1(avg(W,x=>x.run)):"–"}</td><td>${G.length?f1(avg(G,x=>x.run)):"–"}</td></tr>
  <tr><td>Satz danach gewonnen (nehmendes Team)</td><td>${pc(cnt(W,true),W.length)}</td><td>${pc(cnt(G,true),G.length)}</td></tr></table></div>
  <div class="note">Zufallsbasis: Das Team, das gerade eine Serie spielt, gewinnt den nächsten Punkt im Schnitt etwa so oft wie sein Side-out/Aufschlag-Wert. Ein Wert unter 50 % nach der Auszeit heißt: Die Auszeit hat den Lauf nicht gebrochen.</div>
- <h2 style="margin-top:16px">Alle Auszeiten</h2><div class="table-scroll" style="max-height:420px"><table><tr><th>Spiel</th><th>Satz</th><th>Wer</th><th>Stand (nehmend:Gegner)</th><th>Serie davor</th><th>Nächste 5 Rallys</th><th>Satz</th></tr>`+
- [...AZ].sort((a,b)=>dm[a.m].datum.localeCompare(dm[b.m].datum)||a.s-b.s).map(x=>`<tr><td>${fmtD(dm[x.m].datum)} ${dm[x.m].gegner}</td><td>${x.s}</td><td>${x.we?"wir":"Gegner"}</td><td>${x.own}:${x.opp}</td><td><b style="color:${HC[Math.min(x.run,6)]}">${x.run}</b></td><td style="letter-spacing:3px">${x.after.map(v=>`<span style="color:${v?"#34d399":"#f87171"}">${v?"●":"○"}</span>`).join("")}</td><td>${x.won?"✔":"✖"}</td></tr>`).join("")+`</table></div>
- <div class="note"><b>● = Punkt für das nehmende Team, ○ = Punkt für den Gegner.</b></div>`}
+ <h2 style="margin-top:16px">Alle Auszeiten</h2><div class="comparison-controls"><label class="ck">Anzeige:
+ <select id="timeoutFilter"><option value="all">Alle</option><option value="ours">Unsere Auszeiten</option><option value="opponents">Auszeiten der Gegner</option></select></label></div>
+ <div class="table-scroll" style="max-height:420px"><table><tr><th>Spiel</th><th>Satz</th><th>Wer</th><th>Stand (nehmend:Gegner)</th><th>Serie davor</th><th>Nächste 5 Rallys</th><th>Satz</th></tr>`+
+ visibleTimeouts.map(x=>`<tr><td>${fmtD(dm[x.m].datum)} ${dm[x.m].gegner}</td><td>${x.s}</td><td>${x.we?"wir":"Gegner"}</td><td>${x.own}:${x.opp}</td><td><b style="color:${HC[Math.min(x.run,6)]}">${x.run}</b></td><td style="letter-spacing:3px">${x.after.map(v=>`<span style="color:${v?"#34d399":"#f87171"}">${v?"●":"○"}</span>`).join("")}</td><td>${x.won?"✔":"✖"}</td></tr>`).join("")+`</table></div>
+ <div class="note"><b>● = Punkt für das nehmende Team, ○ = Punkt für den Gegner.</b></div>`;
+ const timeoutSelect=document.getElementById("timeoutFilter");
+ timeoutSelect.value=timeoutFilter;
+ timeoutSelect.onchange=()=>{timeoutFilter=timeoutSelect.value;timeouts(AZ,ms)}
+}
 function table(){const A=window._rows,val=window._val,cols=window._cols;
  const S=[...A].sort((a,b)=>{const x=val(a,sk),y=val(b,sk);return (typeof x==="string"?x.localeCompare(y):x-y)*sd});
  const maxR=Math.max(1,...A.map(a=>a.rallies));
